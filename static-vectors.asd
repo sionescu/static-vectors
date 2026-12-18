@@ -3,7 +3,7 @@
 #.(unless (or #+asdf3.1 (version<= "3.1" (asdf-version)))
     (error "You need ASDF >= 3.1 to load this system correctly."))
 
-#-(or abcl allegro clasp ccl cmu ecl lispworks sbcl)
+#-(or abcl allegro clasp ccl cmu ecl lispworks miser sbcl)
 (error "static-vectors does not support this Common Lisp implementation!")
 
 (defsystem :static-vectors
@@ -11,7 +11,7 @@
   :author "Stelian Ionescu <sionescu@cddr.org>"
   :licence "MIT"
   :version (:read-file-form "version.sexp")
-  :depends-on (:alexandria :cffi)
+  :depends-on (:alexandria :cffi (:feature :miser "miser-ffi"))
   :pathname "src/"
   :serial t
   :components ((:file "pkgdcl")
@@ -23,6 +23,7 @@
                (:file "impl-cmucl" :if-feature :cmu)
                (:file "impl-ecl" :if-feature :ecl)
                (:file "impl-lispworks" :if-feature :lispworks)
+               (:file "impl-miser" :if-feature :miser)
                (:file "impl-sbcl" :if-feature :sbcl)
                (:file "constructor")
                (:file "cffi-type-translator"))
