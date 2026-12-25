@@ -10,16 +10,13 @@
 argument to CL:MAKE-ARRAY available in abcl-1.6.2-dev and the upcoming
 abcl-1.7.0.")
 
-(declaim (inline fill-foreign-memory))
-(defun fill-foreign-memory (pointer length value)
-  (foreign-funcall "memset" :pointer pointer :int value :size length :pointer)
-  pointer)
+(declaim (inline %fill-foreign-memory))
+(defun %fill-foreign-memory (pointer length value)
+  (foreign-funcall "memset" :pointer pointer :int value :size length :pointer))
 
-(declaim (inline replace-foreign-memory))
-(defun replace-foreign-memory (dst-ptr src-ptr length)
-  "Copy LENGTH octets from foreign memory area SRC-PTR to DST-PTR."
-  (foreign-funcall "memcpy" :pointer dst-ptr :pointer src-ptr :size length :pointer)
-  dst-ptr)
+(declaim (inline %replace-foreign-memory))
+(defun %replace-foreign-memory (dst-ptr src-ptr length)
+  (foreign-funcall "memcpy" :pointer dst-ptr :pointer src-ptr :size length :pointer))
 
 ;;; HACK for now
 (defvar *static-vector-pointer*

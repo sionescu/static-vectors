@@ -170,3 +170,26 @@
                         (v2 5 :initial-contents '(1 2 3 4 5)))
     (is (equalp v1 #(7 7 7)))
     (is (equalp v2 #(1 2 3 4 5)))))
+
+(test (foreign-memory.invalid-length
+       :compile-at :definition-time)
+  (locally
+      (declare (notinline fill-foreign-memory replace-foreign-memory))
+    (with-foreign-object (p :uint8)
+      (dolist (n '(-1 1/2))
+        (signals type-error (fill-foreign-memory p n 0))
+        (signals type-error (replace-foreign-memory p p n))))))
+
+(test (foreign-memory.fill-and-copy
+       :compile-at :definition-time)
+  (with-foreign-object (p :uint8 2)
+    (let ((q (inc-pointer p 1)))
+      (fill-foreign-memory p 2 1)
+      (fill-foreign-memory q 1 2)
+      (is (pointer-eq p (fill-foreign-memory p 0 3)))
+      (is (pointer-eq q (replace-foreign-memory q p 0)))
+      (is (pointer-eq p (replace-foreign-memory p (make-pointer (pointer-address p)) 2)))
+      (is (= 1 (mem-ref p ':uint8)))
+      (is (= 2 (mem-ref q ':uint8)))
+      (is (pointer-eq q (replace-foreign-memory q p 1)))
+      (is (= 1 (mem-ref q ':uint8))))))

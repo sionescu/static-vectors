@@ -25,6 +25,7 @@
                (:file "impl-lispworks" :if-feature :lispworks)
                (:file "impl-miser" :if-feature :miser)
                (:file "impl-sbcl" :if-feature :sbcl)
+               (:file "foreign-memory")
                (:file "constructor")
                (:file "cffi-type-translator"))
   :in-order-to ((test-op (test-op :static-vectors/test))))
