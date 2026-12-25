@@ -66,9 +66,11 @@ foreign memory so you must always call FREE-STATIC-VECTOR to free it."
           (%allocate-static-vector length element-type
                                    #+sbcl
                                    (or alignment +default-alignment+))))
-    (if initial-element-p
-        (fill vector initial-element)
-        (replace vector initial-contents))))
+    (unwind-protect-case ()
+        (if initial-element-p
+            (fill vector initial-element)
+            (replace vector initial-contents))
+      (:abort (free-static-vector vector)))))
 
 (defmacro with-static-vectors (((var length &rest args) &rest more-clauses)
                                &body body)

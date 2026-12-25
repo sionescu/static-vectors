@@ -5,17 +5,13 @@
 
 (in-package :static-vectors)
 
-(declaim (inline fill-foreign-memory))
-(defun fill-foreign-memory (pointer length value)
-  "Fill LENGTH octets in foreign memory area POINTER with VALUE."
-  (foreign-funcall "memset" :pointer pointer :int value :size length :pointer)
-  pointer)
+(declaim (inline %fill-foreign-memory))
+(defun %fill-foreign-memory (pointer length value)
+  (foreign-funcall "memset" :pointer pointer :int value :size length :pointer))
 
-(declaim (inline replace-foreign-memory))
-(defun replace-foreign-memory (dst-ptr src-ptr length)
-  "Copy LENGTH octets from foreign memory area SRC-PTR to DST-PTR."
-  (foreign-funcall "memcpy" :pointer dst-ptr :pointer src-ptr :size length :pointer)
-  dst-ptr)
+(declaim (inline %replace-foreign-memory))
+(defun %replace-foreign-memory (dst-ptr src-ptr length)
+  (foreign-funcall "memcpy" :pointer dst-ptr :pointer src-ptr :size length :pointer))
 
 (declaim (inline %allocate-static-vector))
 (defun %allocate-static-vector (length element-type)

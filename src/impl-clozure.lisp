@@ -5,17 +5,13 @@
 
 (in-package :static-vectors)
 
-(declaim (inline fill-foreign-memory))
-(defun fill-foreign-memory (pointer length value)
-  "Fill LENGTH octets in foreign memory area POINTER with VALUE."
-  (#_memset pointer value length)
-  pointer)
+;; Keep #_ calls out of inline expansions. Loading this file's FASL
+;; doesn't install the foreign call macros that the reader defined.
+(defun %fill-foreign-memory (pointer length value)
+  (#_memset pointer value length))
 
-(declaim (inline replace-foreign-memory))
-(defun replace-foreign-memory (dst-ptr src-ptr length)
-  "Copy LENGTH octets from foreign memory area SRC-PTR to DST-PTR."
-  (#_memcpy dst-ptr src-ptr length)
-  dst-ptr)
+(defun %replace-foreign-memory (dst-ptr src-ptr length)
+  (#_memcpy dst-ptr src-ptr length))
 
 (declaim (inline %allocate-static-vector))
 (defun %allocate-static-vector (length element-type)

@@ -5,17 +5,13 @@
 
 (in-package :static-vectors)
 
-(declaim (inline fill-foreign-memory))
-(defun fill-foreign-memory (pointer length value)
-  "Fill LENGTH octets in foreign memory area POINTER with VALUE."
-  (fli:fill-foreign-object pointer :nelems length :byte value)
-  pointer)
+(declaim (inline %fill-foreign-memory))
+(defun %fill-foreign-memory (pointer length value)
+  (fli:fill-foreign-object pointer :nelems length :byte value))
 
-(declaim (inline replace-foreign-memory))
-(defun replace-foreign-memory (dst-ptr src-ptr length)
-  "Copy LENGTH octets from foreign memory area SRC-PTR to DST-PTR."
-  (fli:replace-foreign-object dst-ptr src-ptr :nelems length)
-  dst-ptr)
+(declaim (inline %replace-foreign-memory))
+(defun %replace-foreign-memory (dst-ptr src-ptr length)
+  (fli:replace-foreign-object dst-ptr src-ptr :nelems length))
 
 (declaim (inline %allocate-static-vector))
 (defun %allocate-static-vector (length element-type)
