@@ -170,3 +170,32 @@
                         (v2 5 :initial-contents '(1 2 3 4 5)))
     (is (equalp v1 #(7 7 7)))
     (is (equalp v2 #(1 2 3 4 5)))))
+
+#+abcl
+(defun collect-garbage ()
+  (loop :repeat 5 :do (ext:gc) (sleep 0.1)))
+
+#+abcl
+(test (static-vector-pointer.after-gc
+       :compile-at :definition-time)
+  (let* ((v (make-static-vector 16 :initial-element 7))
+         (address (pointer-address (static-vector-pointer v))))
+    (collect-garbage)
+    (is (= address (pointer-address (static-vector-pointer v))))
+    (setf (mem-aref (static-vector-pointer v) :uint8 3) 9)
+    (is (= 9 (aref v 3)))
+    (free-static-vector v)
+    (signals error (static-vector-pointer v))))
+
+#+abcl
+(test (free-static-vector.frees-once
+       :compile-at :definition-time)
+  ;; A second free of the same block, by a GC, aborts the process on macOS.
+  (loop :repeat 500
+        :collect (make-static-vector 4096) :into vectors
+        :finally (mapc #'free-static-vector vectors))
+  (let ((blocks (loop :repeat 500 :collect (foreign-alloc :uint8 :count 4096 :initial-element 90))))
+    (loop :repeat 2 :do (collect-garbage) (free-static-vector (make-static-vector 64)))
+    (is (loop :for block :in blocks
+              :always (loop :for i :below 4096 :always (= 90 (mem-aref block :uint8 i)))))
+    (mapc #'foreign-free blocks)))

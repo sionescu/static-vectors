@@ -23,7 +23,9 @@ abcl-1.7.0.")
 
 ;;; HACK for now
 (defvar *static-vector-pointer*
-  (make-hash-table :weakness :value))
+  ;; Weak on the vector: an entry lives as long as its vector. With :VALUE the
+  ;; pointer was lost at a GC, as nothing else refers to the pointer object.
+  (make-hash-table :weakness :key))
 
 (declaim (inline %allocate-static-vector))
 (defun %allocate-static-vector (length element-type)
@@ -42,17 +44,20 @@ abcl-1.7.0.")
                                            (unsigned-byte 32))))
     (let* ((bytes
              (* length bytes-per-element))
+           ;; Plain malloc: FREE-STATIC-VECTOR is the only one to free it. JNA
+           ;; frees a com.sun.jna.Memory itself at a GC, a second time.
            (heap-pointer
-             (jss:new "com.sun.jna.Memory" bytes))
-           (bytebuffer
-             (#"getByteBuffer" heap-pointer 0 bytes))
-           (static-vector
-             (make-array length :element-type element-type :nio-buffer bytebuffer)))
-      (setf (gethash static-vector *static-vector-pointer*)
-            heap-pointer)
-      (values
-       static-vector
-       heap-pointer))))
+             (cffi-sys:%foreign-alloc (max 1 bytes))))
+      (when (null-pointer-p heap-pointer)
+        (error "Cannot allocate ~D bytes of foreign memory." bytes))
+      (let ((static-vector
+              (make-array length :element-type element-type
+                                 :nio-buffer (java:jcall "getByteBuffer" heap-pointer 0 bytes))))
+        (setf (gethash static-vector *static-vector-pointer*)
+              heap-pointer)
+        (values
+         static-vector
+         heap-pointer)))))
 
 (declaim (inline static-vector-pointer))
 (defun static-vector-pointer (vector &key (offset 0))
@@ -74,7 +79,7 @@ VECTOR must be a vector created by MAKE-STATIC-VECTOR."
   (let ((pointer (gethash vector *static-vector-pointer*)))
     (when pointer
       (cffi-sys:foreign-free pointer)
-      (setf (gethash vector *static-vector-pointer*) nil))))
+      (remhash vector *static-vector-pointer*))))
 
 (defmacro with-static-vector ((var length &rest args
                                &key (element-type ''(unsigned-byte 8))
